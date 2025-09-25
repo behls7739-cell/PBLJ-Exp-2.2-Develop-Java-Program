@@ -1,0 +1,221 @@
+import java.io.*;
+import java.util.*;
+
+// Part B: Student class for Serialization/Deserialization
+class Student implements Serializable {
+    private static final long serialVersionUID = 1L;
+    int id;
+    String name;
+    double grade;
+
+    Student(int id, String name, double grade) {
+        this.id = id;
+        this.name = name;
+        this.grade = grade;
+    }
+
+    void display() {
+        System.out.println("Student ID: " + id);
+        System.out.println("Student Name: " + name);
+        System.out.println("Grade: " + grade);
+    }
+}
+
+// Part C: Employee class for File Handling
+class Employee implements Serializable {
+    private static final long serialVersionUID = 1L;
+    int empId;
+    String empName;
+    double salary;
+
+    Employee(int empId, String empName, double salary) {
+        this.empId = empId;
+        this.empName = empName;
+        this.salary = salary;
+    }
+
+    void display() {
+        System.out.println("Employee ID: " + empId);
+        System.out.println("Name: " + empName);
+        System.out.println("Salary: " + salary);
+    }
+}
+
+// Main class containing all logic
+public class CombinedProgram {
+
+    static Scanner sc = new Scanner(System.in);
+    static final String EMP_FILE = "employees.dat";
+
+    public static void main(String[] args) {
+        int choice;
+
+        do {
+            System.out.println("\n====== Main Menu ======");
+            System.out.println("1. Part A - Sum using Autoboxing/Unboxing");
+            System.out.println("2. Part B - Serialize/Deserialize Student");
+            System.out.println("3. Part C - Employee Management System");
+            System.out.println("4. Exit");
+            System.out.print("Enter choice: ");
+            choice = sc.nextInt();
+            sc.nextLine(); // consume newline
+
+            switch (choice) {
+                case 1 -> partA();
+                case 2 -> partB();
+                case 3 -> partCMenu();
+                case 4 -> System.out.println("Exiting program.");
+                default -> System.out.println("Invalid choice. Try again.");
+            }
+        } while (choice != 4);
+    }
+
+    // Part A: Autoboxing/Unboxing
+    static void partA() {
+        System.out.print("Enter number of integers: ");
+        int n = sc.nextInt();
+        List<Integer> list = new ArrayList<>();
+        int sum = 0;
+
+        for (int i = 0; i < n; i++) {
+            System.out.print("Enter integer #" + (i + 1) + ": ");
+            int val = sc.nextInt();
+            list.add(val); // Autoboxing
+        }
+
+        for (Integer i : list) {
+            sum += i; // Unboxing
+        }
+
+        System.out.println("Sum of integers: " + sum);
+    }
+
+    // Part B: Serialization and Deserialization
+    static void partB() {
+        System.out.print("Enter Student ID: ");
+        int id = sc.nextInt();
+        sc.nextLine();
+        System.out.print("Enter Student Name: ");
+        String name = sc.nextLine();
+        System.out.print("Enter Grade: ");
+        double grade = sc.nextDouble();
+
+        Student s1 = new Student(id, name, grade);
+
+        // Serialize
+        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream("student.dat"))) {
+            oos.writeObject(s1);
+            System.out.println("Student object serialized.");
+        } catch (IOException e) {
+            System.out.println("Error during serialization: " + e);
+        }
+
+        // Deserialize
+        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream("student.dat"))) {
+            Student s2 = (Student) ois.readObject();
+            System.out.println("\nDeserialized Student:");
+            s2.display();
+        } catch (IOException | ClassNotFoundException e) {
+            System.out.println("Error during deserialization: " + e);
+        }
+    }
+
+    // Part C: Menu for Employee Management
+    static void partCMenu() {
+        int choice;
+
+        do {
+            System.out.println("\n--- Employee Management ---");
+            System.out.println("1. Add Employee");
+            System.out.println("2. View All Employees");
+            System.out.println("3. Search Employee by ID");
+            System.out.println("4. Back to Main Menu");
+            System.out.print("Enter choice: ");
+            choice = sc.nextInt();
+
+            switch (choice) {
+                case 1 -> addEmployee();
+                case 2 -> viewEmployees();
+                case 3 -> searchEmployee();
+                case 4 -> System.out.println("Returning to main menu.");
+                default -> System.out.println("Invalid choice.");
+            }
+        } while (choice != 4);
+    }
+
+    // Add employee to file
+    static void addEmployee() {
+        System.out.print("Enter Employee ID: ");
+        int id = sc.nextInt();
+        sc.nextLine();
+        System.out.print("Enter Name: ");
+        String name = sc.nextLine();
+        System.out.print("Enter Salary: ");
+        double salary = sc.nextDouble();
+
+        Employee emp = new Employee(id, name, salary);
+
+        try (ObjectOutputStream oos = new AppendableObjectOutputStream(new FileOutputStream(EMP_FILE, true))) {
+            oos.writeObject(emp);
+            System.out.println("Employee added successfully.");
+        } catch (IOException e) {
+            System.out.println("Error adding employee: " + e);
+        }
+    }
+
+    // View all employees
+    static void viewEmployees() {
+        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(EMP_FILE))) {
+            System.out.println("\n--- Employee List ---");
+            while (true) {
+                Employee emp = (Employee) ois.readObject();
+                emp.display();
+                System.out.println("-----------------");
+            }
+        } catch (EOFException e) {
+            // End of file reached
+        } catch (IOException | ClassNotFoundException e) {
+            System.out.println("Error reading employee file: " + e);
+        }
+    }
+
+    // Search employee by ID
+    static void searchEmployee() {
+        System.out.print("Enter Employee ID to search: ");
+        int searchId = sc.nextInt();
+        boolean found = false;
+
+        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(EMP_FILE))) {
+            while (true) {
+                Employee emp = (Employee) ois.readObject();
+                if (emp.empId == searchId) {
+                    System.out.println("Employee Found:");
+                    emp.display();
+                    found = true;
+                    break;
+                }
+            }
+        } catch (EOFException e) {
+            if (!found) System.out.println("Employee not found.");
+        } catch (IOException | ClassNotFoundException e) {
+            System.out.println("Error during search: " + e);
+        }
+    }
+
+    // Custom ObjectOutputStream to allow appending objects
+    static class AppendableObjectOutputStream extends ObjectOutputStream {
+        public AppendableObjectOutputStream(OutputStream out) throws IOException {
+            super(out);
+        }
+
+        @Override
+        protected void writeStreamHeader() throws IOException {
+            File file = new File(EMP_FILE);
+            if (file.length() == 0) {
+                super.writeStreamHeader();
+            } else {
+                reset(); // Prevent writing a new header
+            }
+        }
+    }
+}
